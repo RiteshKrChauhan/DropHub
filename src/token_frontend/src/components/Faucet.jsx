@@ -1,6 +1,7 @@
 import React from "react";
 import { canisterId, createActor } from "../../../declarations/token_backend";
-import { AuthClient } from '@dfinity/auth-client';  
+import { AuthClient } from '@dfinity/auth-client';
+import { HttpAgent } from "@dfinity/agent";
 
 function Faucet() {
 
@@ -13,10 +14,15 @@ function Faucet() {
     const authClient = await AuthClient.create();
     const identity = await authClient.getIdentity();
 
+    const agent = new HttpAgent({ identity });
+    
+    // Fetch root key for certificate validation during development
+    if (process.env.DFX_NETWORK !== "ic") {
+      await agent.fetchRootKey();
+    }
+
     const authenticatedCanister= createActor(canisterId, {
-      agentOptions: {
-        identity,
-      },
+      agent,
     });
 
     const result= await authenticatedCanister.payOut();

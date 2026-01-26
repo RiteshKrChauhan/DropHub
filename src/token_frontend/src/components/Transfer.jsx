@@ -2,6 +2,7 @@ import React from "react";
 import { canisterId, createActor } from "../../../declarations/token_backend";
 import { Principal } from "@dfinity/principal";
 import { AuthClient } from '@dfinity/auth-client';
+import { HttpAgent } from "@dfinity/agent";
 
 function Transfer() {
   const [recipientID, setID] = React.useState("");
@@ -17,10 +18,15 @@ function Transfer() {
     const authClient = await AuthClient.create();
     const identity = await authClient.getIdentity();
 
+    const agent = new HttpAgent({ identity });
+    
+    // Fetch root key for certificate validation during development
+    if (process.env.DFX_NETWORK !== "ic") {
+      await agent.fetchRootKey();
+    }
+
     const authenticatedCanister = createActor(canisterId, {
-      agentOptions: {
-        identity,
-      },
+      agent,
     });
     
     const recipient = Principal.fromText(recipientID);

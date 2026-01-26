@@ -4,15 +4,24 @@ import App from './components/App';
 import './index.scss';
 import { AuthClient } from '@dfinity/auth-client';
 
+const isLocalDevelopment = process.env.DFX_NETWORK !== "ic";
+
 (async () => {
   const authClient = await AuthClient.create();
-  if (await authClient.isAuthenticated()) {
+  
+  if (isLocalDevelopment) {
+    // For local development, just render the app without authentication
     renderApp();
   } else {
-    await authClient.login({
-      identityProvider: "https://identity.ic0.app/#authorize",
-      onSuccess: renderApp,
-    });
+    // For production, use Internet Identity
+    if (await authClient.isAuthenticated()) {
+      renderApp();
+    } else {
+      await authClient.login({
+        identityProvider: "https://identity.ic0.app/#authorize",
+        onSuccess: renderApp,
+      });
+    }
   }
 })();
 
